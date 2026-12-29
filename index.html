@@ -1,35 +1,51 @@
-<!doctype html>
-<html lang="uk"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Апдейт-лист</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-body{margin:0;padding:16px;font-family:sans-serif;background:var(--tg-theme-bg-color,#17212b);color:var(--tg-theme-text-color,#fff)}
-.c{background:var(--tg-theme-secondary-bg-color,#232e3c);border-radius:14px;padding:14px;margin-bottom:12px}
-b{display:block}small{opacity:.6}p{white-space:pre-wrap;margin:8px 0 0}
-</style></head><body>
-<h2>📋 Апдейт-лист</h2><div id="l"></div>
-<script>
-if (window.Telegram) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
-var list = [];
+<!doctype html><html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Хто Я?</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><style>
+body{margin:0;padding:12px 12px 80px;font-family:sans-serif;background:var(--tg-theme-bg-color,#17212b);color:var(--tg-theme-text-color,#fff)}
+.c{background:var(--tg-theme-secondary-bg-color,#232e3c);border-radius:14px;padding:14px;margin-bottom:10px;white-space:pre-wrap}
+.c img{max-width:100%;border-radius:10px}button{border:0;border-radius:10px;padding:10px;background:#3390ec;color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px;background:var(--tg-theme-bg-color,#17212b)}
+nav button{flex:1;background:#555;font-size:12px}nav button.on{background:#3390ec}
+</style></head><body><div id="v"></div><nav id="n"></nav><script>
+var tg = window.Telegram && Telegram.WebApp; if (tg) { tg.ready(); tg.expand(); }
+var q = new URLSearchParams(location.search), D = {};
 function unpack(z) {
   var bin = atob(z.replace(/-/g, "+").replace(/_/g, "/")), s = "";
   for (var i = 0; i < bin.length; i++) {
     var c = bin.charCodeAt(i);
     if (c === 1) { c = (bin.charCodeAt(i+1) << 16) | (bin.charCodeAt(i+2) << 8) | bin.charCodeAt(i+3); i += 3; }
-    else if (c === 128) c = 0x491;
-    else if (c === 141) c = 0x490;
-    else if (c > 128) c += 0x380;
+    else if (c === 128) c = 0x491; else if (c === 141) c = 0x490; else if (c > 128) c += 0x380;
     s += String.fromCodePoint(c);
   }
   return s;
 }
-try { list = JSON.parse(unpack(new URLSearchParams(location.search).get("z"))) || []; } catch (e) {}
-var box = document.getElementById("l");
-function add(tag, text, to) { var e = document.createElement(tag); e.textContent = text; to.appendChild(e); return e; }
-list.forEach(function (u) {
-  var c = add("div", "", box); c.className = "c";
-  add("b", u.title, c); add("small", u.date, c); add("p", u.body, c);
-});
-if (!list.length) add("p", "Оновлень ще немає.", box);
+try { D = JSON.parse(unpack(q.get("z"))); } catch (e) {}
+var v = document.getElementById("v"), n = document.getElementById("n");
+function el(tag, text, to) { var e = document.createElement(tag); e.textContent = text || ""; to.appendChild(e); return e; }
+function card(text) { var c = el("div", text, v); c.className = "c"; return c; }
+var tabs = {
+  p: ["👤 Профіль", function () { var p = D.p; if (p) card(p[0] + "\n💰 Монети: " + p[1] + "\n💎 Донат: " + p[2] + "\n🎮 Каток: " + p[3] + "\n🎯 Вгадано: " + p[4]); }],
+  s: ["🛒 Магазин", function () {
+    (D.s || []).forEach(function (x) {
+      var c = card("");
+      if (x[5]) el("img", "", c).src = x[5];
+      el("div", x[1] + "\n" + x[2] + "\n" + x[4] + "\nЦіна: " + x[3], c);
+      el("button", "Купити в боті", c).onclick = function () {
+        var url = "https://t.me/" + q.get("bot") + "?start=buy_" + x[0];
+        if (tg) { tg.openTelegramLink(url); tg.close(); } else location.href = url;
+      };
+    });
+    if (!(D.s || []).length) card("Товарів ще немає.");
+  }],
+  t: ["🏆 Топ", function () { card("💰 Топ-10 за монетами\n\n" + (D.t || []).map(function (x, i) { return (i + 1) + ". " + x[0] + " — " + x[1]; }).join("\n")); }],
+  k: ["🎁 Кейси", function () { card("🚧 Кейси в розробці"); }],
+  u: ["📋 Апдейти", function () { (D.u || []).forEach(function (x) { card(x[0] + "\n" + x[1] + "\n\n" + x[2]); }); }]
+};
+function show(k) {
+  v.textContent = ""; tabs[k][1]();
+  Array.prototype.forEach.call(n.children, function (b) { b.className = b.dataset.k == k ? "on" : ""; });
+  window.scrollTo(0, 0);
+}
+Object.keys(tabs).forEach(function (k) { var b = el("button", tabs[k][0], n); b.dataset.k = k; b.onclick = function () { show(k); }; });
+show(tabs[q.get("tab")] ? q.get("tab") : "p");
 </script></body></html>
