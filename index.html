@@ -197,7 +197,7 @@ if (tg && tg.Accelerometer && tg.isVersionAtLeast("8.0")) {
   var prev = 0;
   tg.onEvent("accelerometerChanged", function () {
     sensor = true; gx = tg.Accelerometer.x; var A = tg.Accelerometer, m = Math.sqrt(A.x * A.x + A.y * A.y + A.z * A.z);
-    if (prev && Math.abs(m - prev) > 7) blizzard(); prev = m;
+    if (prev && Math.abs(m - prev) > 12) blizzard(); prev = m;
   });
   tg.Accelerometer.start({refresh_rate: 60});
 }
@@ -292,7 +292,7 @@ snow();
 var last = 0;
 function motion(e) {
   var a = e.accelerationIncludingGravity; if (!a || a.x === null) return; sensor = true; gx = a.x;
-  var m = Math.abs(a.x) + Math.abs(a.y) + Math.abs(a.z); if (last && Math.abs(m - last) > 12) blizzard(); last = m;
+  var m = Math.abs(a.x) + Math.abs(a.y) + Math.abs(a.z); if (last && Math.abs(m - last) > 20) blizzard(); last = m;
 }
 addEventListener("devicemotion", motion);
 addEventListener("click", function () { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(function () {}); }, {once: true});
@@ -767,7 +767,7 @@ function heapStep(on) {
       if (to) { G[y * W + x] = 0; G[(y + to[1]) * W + x + to[0]] = v; moved++; }
     }
   }
-  if (on && cnt < W * H * .82) for (var k = 0; k < 8; k++) {
+  if (on && cnt < W * H * .82) for (var k = 0; k < 3; k++) {
     var sx = d[0] > 0 ? 0 : d[0] < 0 ? W - 1 : Math.floor(Math.random() * W);
     var sy = d[1] > 0 ? 0 : d[1] < 0 ? H - 1 : Math.floor(Math.random() * H);
     if (d[0] && d[1] && Math.random() < .5) sx = Math.floor(Math.random() * W); else if (d[0] && d[1]) sy = Math.floor(Math.random() * H);
@@ -825,5 +825,128 @@ open_ = function (start) {
     }, 5200);
   }).catch(function () { fail("Немає зв’язку. Перевірте /inv, перш ніж пробувати ще раз."); });
 };
+</script>
+<style id="v7">
+.g.p3{grid-template-columns:1fr 1fr 1fr;gap:8px}.p3 button{padding:8px 3px;font-size:12px;margin:0;min-width:0}.p3 .th{height:52px}
+.frg.p3 .c{padding:8px 4px;gap:4px;font-size:11px;min-width:0}.frg.p3 .big{width:46px;height:46px;line-height:46px;font-size:22px}.frg.p3 button{width:100%}
+body.nosnow canvas.sn,body.nosnow #heap,body.nosnow #hint{display:none!important}
+</style>
+<script>
+var snowOff = false;
+try { snowOff = localStorage.getItem("snow") === "0"; } catch (e) {}
+document.body.classList.toggle("nosnow", snowOff);
+var grains = heapStep;
+heapStep = function (on) {
+  if (!snowOff) return grains(on);
+  if (G && cnt) { G.fill(0); cnt = 0; hx.clearRect(0, 0, heap.width, heap.height); }
+};
+var prof3 = pages.p[1];
+pages.p[1] = function () {
+  var sw = el("button", "w", v, snowOff ? "❄️ Увімкнути сніг" : "🚫 Вимкнути сніг");
+  sw.style.margin = "0 0 14px";
+  sw.onclick = function () {
+    snowOff = !snowOff;
+    try { localStorage.setItem("snow", snowOff ? "0" : "1"); } catch (e) {}
+    document.body.classList.toggle("nosnow", snowOff); show("p");
+  };
+  prof3();
+  Array.prototype.slice.call(v.querySelectorAll(".g"), 1).forEach(function (g) { g.classList.add("p3"); });
+};
+show(pages[q.get("tab")] ? q.get("tab") : "s");
+</script>
+<style id="v8">
+.bg-stars,.bg-aurora,.bg-sunset,.bg-ua,.bg-fire,.bg-newyear{background-size:300% 300%!important;animation:bgm 6s ease-in-out infinite alternate;text-shadow:0 1px 6px #000}
+@keyframes bgm{from{background-position:0 0}to{background-position:100% 100%}}
+.bg-stars{background:radial-gradient(circle,#fff 1px,#0000 2px) 0 0/28px 28px,#0b1030!important}
+.bg-aurora{background:linear-gradient(120deg,#06283d,#1fd6a5,#3a1c8f,#1fd6a5,#06283d)!important}
+.bg-sunset{background:linear-gradient(120deg,#2d1b4e,#ff6a88,#ffb347,#ff6a88,#2d1b4e)!important}
+.bg-ua{background:linear-gradient(160deg,#0057b7,#0057b7 45%,#ffd700 55%,#ffd700)!important}
+.bg-fire{background:linear-gradient(0deg,#ffd84d,#ff3d00,#3b0000,#ff3d00)!important}
+.bg-newyear{background:linear-gradient(120deg,#7a0010,#0f5a32,#d9a520,#0f5a32,#7a0010)!important}
+#toast{position:fixed;left:20px;right:20px;top:90px;z-index:20;background:#000e;border:1px solid #fff5;border-radius:16px;padding:14px;text-align:center;display:none}
+.cat{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+</style>
+<script>
+NAMES.bg = {stars: "Зорі", aurora: "Сяйво", sunset: "Захід", ua: "Прапор", fire: "Полум’я", newyear: "Новорічний"};
+var curTab = q.get("tab") || "s", baseShow = show;
+show = function (k) { curTab = k; baseShow(k); };
+var toast = el("div", "", document.body); toast.id = "toast";
+function note(t) { toast.textContent = t; toast.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { toast.style.display = "none"; }, 3000); }
+function apply(r) {
+  X.inv = r.inv; D.p[1] = r.coins; D.p[2] = r.donat;
+  if (r.own) { X.own = r.own; X.on = r.on; X.gift = r.gift; }
+}
+var shopKind = shop;
+shop = function (kind, box) {
+  if (kind !== "bg") return shopKind(kind, box);
+  var g = el("div", "g p3", box);
+  Object.keys(NAMES.bg).forEach(function (k) {
+    var id = "bg_" + k, on = X.on.bg === k, own = X.own.indexOf(id) >= 0, pr = X.pr[id];
+    var b = el("button", "bg-" + k, g); b.style.color = "#fff"; b.style.height = "70px";
+    el("div", "", b, NAMES.bg[k]); el("small", "", b, on ? "✓ обрано" : own ? "вибрати" : pr ? pr[0] + (pr[1] === "donat" ? " 💎" : " 🪙") : "Скоро");
+    b.onclick = function () { if (!on && pr) open_("style_" + id); };
+  });
+};
+var profOld = pages.p[1];
+pages.p[1] = function () {
+  profOld();
+  var cards = v.querySelectorAll(".c"), head1 = cards[0];
+  if (head1 && X.on.bg) head1.classList.add("bg-" + X.on.bg);
+  el("h2", "", v, "Фон профілю"); shop("bg", v);
+  el("h2", "", v, "🎒 Інвентар"); inventory(v);
+};
+function inventory(box) {
+  var list = (D.s || []).filter(function (i) { return (X.inv || {})[i[0]] > 0; });
+  var g = el("div", "g g3", box);
+  list.forEach(function (i) {
+    var c = el("div", "c", g); pic(el("div", "pic", c), i[5], "🎁");
+    el("b", "", c, i[1] + " ×" + X.inv[i[0]]); el("small", "", c, i[4]);
+    el("button", "", c, "Активувати").onclick = function () { live ? act("a=use&from=" + i[0], "✨ Активовано!") : note("Активуйте в боті: /inv"); };
+    var pr = (X.ip || {})[i[0]];
+    if (pr) el("button", "", c, "Продати " + Math.floor(pr[0] * .7)).onclick = function () { open_("sell_" + i[0]); };
+  });
+  if (!list.length) el("div", "c", box, "Інвентар порожній.");
+}
+var shopOld = pages.s[1];
+pages.s[1] = function () {
+  if (shopTab === "inv") { tabsFor(); inventory(v); return; }
+  shopOld(); addInvTab(v.querySelector(".cat"));
+};
+function addInvTab(t) { el("button", shopTab === "inv" ? "" : "off", t, "🎒 Інвентар").onclick = function () { shopTab = "inv"; show("s"); }; }
+function tabsFor() {
+  var t = el("div", "cat", v);
+  [["coins", "🪙 За монети"], ["donat", "💎 За донат"]].forEach(function (a) { el("button", "off", t, a[1]).onclick = function () { shopTab = a[0]; show("s"); }; });
+  addInvTab(t);
+}
+function act(extra, ok) {
+  if (busy) return; busy = true;
+  api("&" + extra).then(function (r) {
+    busy = false; if (!r.ok) return note(r.error || "Не вийшло");
+    apply(r); note(r.msg || ok); show(curTab);
+  }).catch(function () { busy = false; note("Немає зв’язку. Відкрийте /menu і перевірте."); });
+}
+var openBefore = open_;
+open_ = function (start) {
+  var a = start.split("_"), kind = a[0], rest = start.slice(kind.length + 1);
+  if (live && kind === "gift") return act("a=gift", "🎁 +10 донату!");
+  if (live && (kind === "buy" || kind === "style")) {
+    var it = (D.s || []).filter(function (i) { return i[0] === rest; })[0], pr = kind === "buy" ? null : X.pr[rest];
+    if (kind === "style" && (X.own.indexOf(rest) >= 0 || rest === "skin_brick")) return act("a=style&from=" + rest, "✅ Обрано");
+    var price = kind === "buy" ? (it ? it[3] : "") : pr ? pr[0] + (pr[1] === "donat" ? " донату" : " монет") : "";
+    var old = curTab; v.textContent = "";
+    var c = el("div", "c", v, "Купити за " + price + "?");
+    el("button", "w", c, "✅ Купити").onclick = function () { curTab = old; act("a=" + kind + "&from=" + rest, "✅ Куплено!"); };
+    el("button", "w", c, "Скасувати").onclick = function () { show(old); };
+    return;
+  }
+  openBefore(start);
+};
+var winCode = "e", wallOld = wallGame;
+wallGame = function (code) { winCode = code; wallOld.apply(null, arguments); };
+addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("button");
+  if (live && b && b.textContent === "Забрати нагороду") { e.stopPropagation(); b.disabled = true; act("a=win&from=" + winCode + "&k=" + q.get("k"), "🪙 Нагороду зараховано!"); }
+}, true);
+show(curTab);
 </script>
 </body></html>
