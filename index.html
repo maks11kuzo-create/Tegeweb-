@@ -669,4 +669,66 @@ pages.k[1] = function () {
 };
 show(pages[q.get("tab")] ? q.get("tab") : "s");
 </script>
+<style id="v5">
+.g.g3{grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}.g3 .c{padding:8px;gap:4px;border-radius:16px;font-size:12px}.g3 .c small{font-size:10px;line-height:1.25}
+.g3 .pic{font-size:28px}.g3 button{padding:8px 2px;font-size:12px;margin:0}
+.cat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.cat button.off{background:#0008;color:#fff}
+.gauge{position:relative;width:210px;height:210px;margin:6px auto}.gauge svg{position:absolute;inset:0}.gauge b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px}
+.gauge .ptr:before{top:2px}
+</style>
+<script>
+open_ = function (start) {
+  var url = "https://t.me/" + q.get("bot") + "?start=" + start;
+  if (!tg) { location.href = url; return; }
+  tg.openTelegramLink(url);
+  setTimeout(function () { tg.close(); }, 600);
+};
+wheel = function (box, ch, label) {
+  var w = el("div", "gauge", box);
+  w.innerHTML = '<svg viewBox="0 0 200 200" fill="none" stroke-width="18" stroke-linecap="round"><defs><linearGradient id="gg" gradientUnits="userSpaceOnUse" x1="0" y1="190" x2="0" y2="10"><stop offset="0" stop-color="#ff3b3b"/><stop offset=".5" stop-color="#ffd93b"/><stop offset="1" stop-color="#2fe06a"/></linearGradient></defs><circle cx="100" cy="100" r="82" stroke="#ffffff1f"/><path stroke="url(#gg)"/></svg>';
+  var path = w.querySelector("path"), num = el("b", "", w, label), p = el("div", "ptr", w), inner = el("div", "ptr", p);
+  p.className = ""; p.style.cssText = "position:absolute;inset:0";
+  function point(a) { var r = a * Math.PI / 180; return (100 + 82 * Math.sin(r)) + " " + (100 - 82 * Math.cos(r)); }
+  var t0 = null;
+  function grow(t) {
+    if (t0 === null) t0 = t;
+    var k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 3), h = ch * 1.8 * e;
+    if (h > .1) path.setAttribute("d", "M" + point(180 - h) + "A82 82 0 " + (h > 90 ? 1 : 0) + " 1 " + point(180 + h));
+    inner.style.transform = "rotate(" + (180 - h) + "deg)";
+    if (ch) num.textContent = (Math.round(ch * e * 10) / 10) + "%";
+    if (k < 1) requestAnimationFrame(grow);
+  }
+  requestAnimationFrame(grow);
+  return p;
+};
+var shopTab = "coins";
+pages.s[1] = function () {
+  var tabs = el("div", "cat", v);
+  [["coins", "🪙 За монети"], ["donat", "💎 За донат"]].forEach(function (a) {
+    el("button", shopTab === a[0] ? "" : "off", tabs, a[1]).onclick = function () { shopTab = a[0]; show("s"); };
+  });
+  var list = (D.s || []).filter(function (x) { return (String(x[3]).indexOf("донат") >= 0 ? "donat" : "coins") === shopTab; });
+  var g = el("div", "g g3", v);
+  list.forEach(function (x) {
+    var c = el("div", "c", g); pic(el("div", "pic", c), x[5], "🎁");
+    el("b", "", c, x[1]); el("small", "", c, x[2]); el("small", "", c, x[4]); el("b", "", c, x[3]).style.marginTop = "auto";
+    el("button", "", c, "Купити").onclick = function () { open_("buy_" + x[0]); };
+  });
+  if (!list.length) el("div", "c", v, "Тут поки порожньо.");
+};
+var cache = {};
+try { cache = JSON.parse(localStorage.getItem("upd") || "{}"); } catch (e) {}
+(D.u || []).forEach(function (u) { if (u[2]) cache[u[0] + "|" + u[1]] = u[2]; });
+try { localStorage.setItem("upd", JSON.stringify(cache)); } catch (e) {}
+pages.u[1] = function () {
+  (D.u || []).forEach(function (u, i) {
+    var d = el("details", "c", v), s = el("summary", "", d); el("span", "", s, u[0]); el("small", "", s, String(u[1]).slice(0, 10));
+    var text = u[2] || cache[u[0] + "|" + u[1]];
+    if (text) el("div", "", d, text);
+    else el("button", "w", d, "Показати в боті").onclick = function () { open_("upd_" + i); };
+  });
+  if (!(D.u || []).length) el("div", "c", v, "Оновлень ще немає.");
+};
+show(pages[q.get("tab")] ? q.get("tab") : "s");
+</script>
 </body></html>
