@@ -731,4 +731,99 @@ pages.u[1] = function () {
 };
 show(pages[q.get("tab")] ? q.get("tab") : "s");
 </script>
+<script>
+// сніг із окремих зерен: падає туди, куди нахилений телефон
+var CL = 6, GW = 0, GH = 0, G = null, cnt = 0, gX = 0, gY = 9.8, last5 = 0, rub = false, rubbed = 0, motionSeen = false;
+var SPR = ["#ffffff", "#e8f3ff", "#cfe3f7"].map(function (col) {
+  var c = document.createElement("canvas"); c.width = c.height = 11; var x = c.getContext("2d");
+  x.fillStyle = "#9dbbd855"; x.beginPath(); x.arc(5.5, 6.5, 4.5, 0, 7); x.fill();
+  x.fillStyle = col; x.beginPath(); x.arc(5.5, 5, 4.5, 0, 7); x.fill(); return c;
+});
+heap.style.pointerEvents = "none";
+addEventListener("devicemotion", function (e) {
+  var a = e.accelerationIncludingGravity; if (!a || a.x === null) return;
+  motionSeen = true; gX = gX * .94 - a.x * .06; gY = gY * .94 + a.y * .06;
+});
+function snowAt(px, py) { var x = Math.floor(px / CL), y = Math.floor(py / CL); return G && x >= 0 && y >= 0 && x < GW && y < GH && G[y * GW + x] > 0; }
+function heapStep(on) {
+  var now = Date.now(); if (now - last5 < 50) return; last5 = now;
+  var W = Math.ceil(innerWidth / CL), H = Math.ceil(innerHeight / CL);
+  if (W !== GW || H !== GH) { GW = W; GH = H; G = new Uint8Array(W * H); cnt = 0; heap.width = innerWidth; heap.height = innerHeight; heap.style.clipPath = "none"; }
+  if (!motionSeen && tg && tg.Accelerometer && tg.Accelerometer.y) { gX = gx; }
+  var sec = Math.round(Math.atan2(gY, gX) / (Math.PI / 4));
+  if (Math.hypot(gX, gY) < 2.5) sec = 2; // телефон лежить
+  var D8 = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  var d = D8[(sec + 8) % 8], l = D8[(sec + 7) % 8], r = D8[(sec + 9) % 8];
+  function free(x, y) { return x >= 0 && y >= 0 && x < W && y < H && !G[y * W + x]; }
+  var moved = 0;
+  for (var j = 0; j < H; j++) {
+    var y = d[1] > 0 ? H - 1 - j : j;
+    for (var i = 0; i < W; i++) {
+      var x = d[0] > 0 || (d[0] === 0 && Math.random() < .5) ? W - 1 - i : i, v = G[y * W + x];
+      if (!v) continue;
+      var to = null;
+      if (free(x + d[0], y + d[1])) to = d;
+      else if (Math.random() < .3) { var s = Math.random() < .5 ? l : r; if (free(x + s[0], y + s[1])) to = s; }
+      if (to) { G[y * W + x] = 0; G[(y + to[1]) * W + x + to[0]] = v; moved++; }
+    }
+  }
+  if (on && cnt < W * H * .82) for (var k = 0; k < 8; k++) {
+    var sx = d[0] > 0 ? 0 : d[0] < 0 ? W - 1 : Math.floor(Math.random() * W);
+    var sy = d[1] > 0 ? 0 : d[1] < 0 ? H - 1 : Math.floor(Math.random() * H);
+    if (d[0] && d[1] && Math.random() < .5) sx = Math.floor(Math.random() * W); else if (d[0] && d[1]) sy = Math.floor(Math.random() * H);
+    for (var n = 0; n < 3; n++) { var px = sx + (d[0] ? 0 : n - 1), py = sy + (d[1] ? 0 : n - 1); if (free(px, py)) { G[py * W + px] = 1 + Math.floor(Math.random() * 3); cnt++; } }
+  }
+  var cover = cnt / (W * H);
+  if (!on && !rub && cover < .5 && cnt) for (var m = 0; m < 6; m++) { var at = Math.floor(Math.random() * G.length); if (G[at]) { G[at] = 0; cnt--; } }
+  if (cover >= .5) hint.style.display = "block"; else if (cover < .3) hint.style.display = "none";
+  hx.clearRect(0, 0, heap.width, heap.height);
+  for (var q2 = 0; q2 < G.length; q2++) if (G[q2]) hx.drawImage(SPR[G[q2] - 1], (q2 % W) * CL - 2 + (q2 * 7) % 4 - 1, Math.floor(q2 / W) * CL - 2 + (q2 * 13) % 4 - 1);
+}
+function rubAt(px, py) {
+  for (var y = Math.floor((py - 44) / CL); y <= (py + 44) / CL; y++) for (var x = Math.floor((px - 44) / CL); x <= (px + 44) / CL; x++)
+    if (x >= 0 && y >= 0 && x < GW && y < GH && G[y * GW + x] && Math.hypot(x * CL - px, y * CL - py) < 44) { G[y * GW + x] = 0; cnt--; }
+}
+addEventListener("pointerdown", function (e) { if (snowAt(e.clientX, e.clientY)) { rub = true; rubbed = Date.now(); rubAt(e.clientX, e.clientY); e.stopPropagation(); e.preventDefault(); } }, true);
+addEventListener("pointermove", function (e) { if (rub) { rubbed = Date.now(); rubAt(e.clientX, e.clientY); } }, true);
+["pointerup", "pointercancel"].forEach(function (t) { addEventListener(t, function () { rub = false; }, true); });
+["touchstart", "touchmove"].forEach(function (t) { addEventListener(t, function (e) { var p = e.touches[0]; if (rub || (p && snowAt(p.clientX, p.clientY))) e.preventDefault(); }, {passive: false, capture: true}); });
+addEventListener("click", function (e) { if (Date.now() - rubbed < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+// апгрейд і продаж прямо у вікні
+var API = q.get("api"), live = false, busy = false;
+function api(extra) { return fetch(API + extra).then(function (r) { return r.json(); }); }
+if (API) api("&a=ping").then(function (r) { if (r && r.ok) { live = true; X.inv = r.inv; D.p[1] = r.coins; D.p[2] = r.donat; } }).catch(function () {});
+var viaBot = open_;
+function fail(t) { busy = false; v.textContent = ""; el("div", "c", v, t); el("button", "w", v, "Назад").onclick = function () { show("g"); }; }
+open_ = function (start) {
+  var a = start.split("_");
+  if (!live || (a[0] !== "up" && a[0] !== "sell")) return viaBot(start);
+  if (busy) return;
+  if (a[0] === "sell") {
+    v.textContent = ""; var cf = el("div", "c", v, "Продати предмет?");
+    el("button", "w", cf, "Так, продати").onclick = function () {
+      if (busy) return; busy = true;
+      api("&a=sell&from=" + a[1]).then(function (r) {
+        if (!r.ok) return fail(r.error || "Не вийшло");
+        busy = false; X.inv = r.inv; D.p[1] = r.coins; D.p[2] = r.donat; seg = 0; mine = goal = null; show("g");
+      }).catch(function () { fail("Немає зв’язку. Перевірте /inv, перш ніж пробувати ще раз."); });
+    };
+    el("button", "w", cf, "Скасувати").onclick = function () { show("g"); };
+    return;
+  }
+  busy = true;
+  api("&a=up&from=" + a[1] + "&to=" + a[2]).then(function (r) {
+    if (!r.ok) return fail(r.error || "Не вийшло");
+    X.inv = r.inv; v.textContent = "";
+    var c = el("div", "c", v); c.style.textAlign = "center";
+    var ptr = wheel(c, r.ch, r.ch + "%"), res = el("h2", "", c, "Крутимо…");
+    ptr.style.transition = "transform 4s cubic-bezier(.15,.7,.1,1)";
+    setTimeout(function () { ptr.style.transform = "rotate(" + (1800 + r.deg) + "deg)"; }, 1000);
+    setTimeout(function () {
+      busy = false; res.textContent = r.win ? "🎉 Успіх! Предмет ваш" : "💥 Не пощастило";
+      el("button", "w", c, "Далі").onclick = function () { seg = 0; mine = goal = null; show("g"); };
+    }, 5200);
+  }).catch(function () { fail("Немає зв’язку. Перевірте /inv, перш ніж пробувати ще раз."); });
+};
+</script>
 </body></html>
